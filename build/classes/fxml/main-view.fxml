@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dobelmuehle.kasse.ui.MainController">
+   <top>
+      <!-- Menu Bar -->
+      <MenuBar BorderPane.alignment="CENTER">
+        <menus>
+          <Menu mnemonicParsing="false" text="Datei">
+            <items>
+              <MenuItem fx:id="menuSettings" mnemonicParsing="false" onAction="#onSettingsClicked" text="Einstellungen" />
+              <SeparatorMenuItem mnemonicParsing="false" />
+              <MenuItem fx:id="menuExit" mnemonicParsing="false" onAction="#onExitClicked" text="Beenden" />
+            </items>
+          </Menu>
+          <Menu mnemonicParsing="false" text="Verkauf">
+            <items>
+              <MenuItem fx:id="menuNewSale" mnemonicParsing="false" onAction="#onNewSaleClicked" text="Neuer Verkauf" />
+              <MenuItem fx:id="menuPrintReceipt" mnemonicParsing="false" onAction="#onPrintReceiptClicked" text="Beleg drucken" />
+            </items>
+          </Menu>
+          <Menu mnemonicParsing="false" text="Berichte">
+            <items>
+              <MenuItem fx:id="menuDailySales" mnemonicParsing="false" onAction="#onDailySalesClicked" text="Tagesumsatz" />
+              <MenuItem fx:id="menuProductReport" mnemonicParsing="false" onAction="#onProductReportClicked" text="Produktbericht" />
+            </items>
+          </Menu>
+          <Menu mnemonicParsing="false" text="Hilfe">
+            <items>
+              <MenuItem fx:id="menuAbout" mnemonicParsing="false" onAction="#onAboutClicked" text="Über" />
+            </items>
+          </Menu>
+        </menus>
+      </MenuBar>
+   </top>
+   <center>
+      <!-- Main Content Area -->
+      <HBox spacing="10.0">
+         <children>
+            <!-- Left Panel: Product Search and Selection -->
+            <VBox prefWidth="400.0" spacing="10.0">
+               <children>
+                  <!-- Product Search -->
+                  <VBox spacing="5.0">
+                     <children>
+                        <Label text="Produktsuche">
+                           <font>
+                              <Font name="System Bold" size="14.0" />
+                           </font>
+                        </Label>
+                        <HBox spacing="5.0">
+                           <children>
+                              <TextField fx:id="searchField" onKeyReleased="#onSearchKeyReleased" prefWidth="300.0" promptText="Produktname oder Barcode eingeben..." HBox.hgrow="ALWAYS" />
+                              <Button fx:id="searchButton" onAction="#onSearchClicked" text="Suchen" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+                  
+                  <!-- Category Filter -->
+                  <VBox spacing="5.0">
+                     <children>
+                        <Label text="Kategorie" />
+                        <ComboBox fx:id="categoryComboBox" onAction="#onCategoryChanged" prefWidth="200.0" promptText="Alle Kategorien" />
+                     </children>
+                  </VBox>
+                  
+                  <!-- Product List -->
+                  <VBox spacing="5.0" VBox.vgrow="ALWAYS">
+                     <children>
+                        <Label text="Produkte">
+                           <font>
+                              <Font name="System Bold" size="14.0" />
+                           </font>
+                        </Label>
+                        <ListView fx:id="productListView" onMouseClicked="#onProductSelected" VBox.vgrow="ALWAYS" />
+                     </children>
+                  </VBox>
+               </children>
+               <padding>
+                  <Insets bottom="10.0" left="10.0" right="5.0" top="10.0" />
+               </padding>
+            </VBox>
+            
+            <!-- Right Panel: Shopping Cart and Payment -->
+            <VBox prefWidth="600.0" spacing="10.0">
+               <children>
+                  <!-- Shopping Cart -->
+                  <VBox spacing="5.0" VBox.vgrow="ALWAYS">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label text="Warenkorb">
+                                 <font>
+                                    <Font name="System Bold" size="14.0" />
+                                 </font>
+                              </Label>
+                              <Button fx:id="clearCartButton" onAction="#onClearCartClicked" text="Leeren" />
+                           </children>
+                        </HBox>
+                        <TableView fx:id="cartTableView" VBox.vgrow="ALWAYS">
+                          <columns>
+                            <TableColumn fx:id="cartProductColumn" prefWidth="200.0" text="Produkt" />
+                            <TableColumn fx:id="cartQuantityColumn" prefWidth="80.0" text="Anzahl" />
+                            <TableColumn fx:id="cartPriceColumn" prefWidth="100.0" text="Einzelpreis" />
+                            <TableColumn fx:id="cartTotalColumn" prefWidth="100.0" text="Gesamt" />
+                            <TableColumn fx:id="cartActionColumn" prefWidth="80.0" text="Aktion" />
+                          </columns>
+                        </TableView>
+                     </children>
+                  </VBox>
+                  
+                  <!-- Totals -->
+                  <VBox spacing="5.0">
+                     <children>
+                        <Separator />
+                        <HBox alignment="CENTER_RIGHT" spacing="20.0">
+                           <children>
+                              <VBox alignment="CENTER_RIGHT" spacing="5.0">
+                                 <children>
+                                    <Label text="Zwischensumme:" />
+                                    <Label text="MwSt (19%):" />
+                                    <Label text="Gesamtsumme:">
+                                       <font>
+                                          <Font name="System Bold" size="16.0" />
+                                       </font>
+                                    </Label>
+                                 </children>
+                              </VBox>
+                              <VBox alignment="CENTER_RIGHT" spacing="5.0">
+                                 <children>
+                                    <Label fx:id="subtotalLabel" text="0,00 €" />
+                                    <Label fx:id="taxLabel" text="0,00 €" />
+                                    <Label fx:id="totalLabel" text="0,00 €">
+                                       <font>
+                                          <Font name="System Bold" size="16.0" />
+                                       </font>
+                                    </Label>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+                  
+                  <!-- Payment Section -->
+                  <VBox spacing="10.0">
+                     <children>
+                        <Separator />
+                        <Label text="Bezahlung">
+                           <font>
+                              <Font name="System Bold" size="14.0" />
+                           </font>
+                        </Label>
+                        
+                        <!-- Payment Method -->
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label text="Zahlungsart:" />
+                              <ComboBox fx:id="paymentMethodComboBox" prefWidth="150.0" />
+                           </children>
+                        </HBox>
+                        
+                        <!-- Cash Payment Fields -->
+                        <HBox fx:id="cashPaymentBox" alignment="CENTER_LEFT" spacing="10.0" visible="false">
+                           <children>
+                              <Label text="Erhalten:" />
+                              <TextField fx:id="cashReceivedField" onKeyReleased="#onCashReceivedChanged" prefWidth="100.0" promptText="0,00" />
+                              <Label text="€" />
+                              <Label text="Rückgeld:" />
+                              <Label fx:id="changeLabel" text="0,00 €">
+                                 <font>
+                                    <Font name="System Bold" size="12.0" />
+                                 </font>
+                              </Label>
+                           </children>
+                        </HBox>
+                        
+                        <!-- Payment Buttons -->
+                        <HBox alignment="CENTER" spacing="10.0">
+                           <children>
+                              <Button fx:id="payButton" onAction="#onPayClicked" prefWidth="120.0" text="Bezahlen">
+                                 <font>
+                                    <Font name="System Bold" size="14.0" />
+                                 </font>
+                              </Button>
+                              <Button fx:id="newSaleButton" onAction="#onNewSaleClicked" prefWidth="120.0" text="Neuer Verkauf" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </children>
+               <padding>
+                  <Insets bottom="10.0" left="5.0" right="10.0" top="10.0" />
+               </padding>
+            </VBox>
+         </children>
+      </HBox>
+   </center>
+   <bottom>
+      <!-- Status Bar -->
+      <HBox alignment="CENTER_LEFT" spacing="20.0" style="-fx-background-color: #f0f0f0; -fx-border-color: #cccccc; -fx-border-width: 1 0 0 0;">
+         <children>
+            <Label fx:id="statusLabel" text="Bereit" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="dateTimeLabel" text="Datum/Zeit" />
+            <Label fx:id="salesCountLabel" text="Verkäufe heute: 0" />
+            <Label fx:id="dailyRevenueLabel" text="Umsatz heute: 0,00 €" />
+         </children>
+         <padding>
+            <Insets bottom="5.0" left="10.0" right="10.0" top="5.0" />
+         </padding>
+      </HBox>
+   </bottom>
+</BorderPane>

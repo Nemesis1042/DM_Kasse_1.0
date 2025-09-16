@@ -29,8 +29,8 @@ public class ProductDAO {
      */
     public Product create(Product product) throws SQLException {
         String sql = """
-            INSERT INTO products (name, description, price, barcode, category, 
-                                stock_quantity, tax_rate, active, created_at, updated_at)
+            INSERT INTO products (name, description, price, category, 
+                                stock_quantity, active, pfand, has_pfand, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """;
         
@@ -40,11 +40,11 @@ public class ProductDAO {
             stmt.setString(1, product.getName());
             stmt.setString(2, product.getDescription());
             stmt.setBigDecimal(3, product.getPrice());
-            stmt.setString(4, product.getBarcode());
-            stmt.setString(5, product.getCategory());
-            stmt.setInt(6, product.getStockQuantity());
-            stmt.setBigDecimal(7, product.getTaxRate());
-            stmt.setBoolean(8, product.isActive());
+            stmt.setString(4, product.getCategory());
+            stmt.setInt(5, product.getStockQuantity());
+            stmt.setBoolean(6, product.isActive());
+            stmt.setBigDecimal(7, product.getPfand());
+            stmt.setBoolean(8, product.isHasPfand());
             stmt.setTimestamp(9, Timestamp.valueOf(now));
             stmt.setTimestamp(10, Timestamp.valueOf(now));
             
@@ -87,24 +87,6 @@ public class ProductDAO {
         return Optional.empty();
     }
     
-    /**
-     * Find product by barcode
-     */
-    public Optional<Product> findByBarcode(String barcode) throws SQLException {
-        String sql = "SELECT * FROM products WHERE barcode = ? AND active = 1";
-        
-        try (PreparedStatement stmt = databaseManager.getConnection().prepareStatement(sql)) {
-            stmt.setString(1, barcode);
-            
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return Optional.of(mapResultSetToProduct(rs));
-                }
-            }
-        }
-        
-        return Optional.empty();
-    }
     
     /**
      * Search products by name (case-insensitive)
@@ -184,8 +166,8 @@ public class ProductDAO {
     public Product update(Product product) throws SQLException {
         String sql = """
             UPDATE products 
-            SET name = ?, description = ?, price = ?, barcode = ?, category = ?, 
-                stock_quantity = ?, tax_rate = ?, active = ?, updated_at = ?
+            SET name = ?, description = ?, price = ?, category = ?, 
+                stock_quantity = ?, active = ?, pfand = ?, has_pfand = ?, updated_at = ?
             WHERE id = ?
         """;
         
@@ -195,11 +177,11 @@ public class ProductDAO {
             stmt.setString(1, product.getName());
             stmt.setString(2, product.getDescription());
             stmt.setBigDecimal(3, product.getPrice());
-            stmt.setString(4, product.getBarcode());
-            stmt.setString(5, product.getCategory());
-            stmt.setInt(6, product.getStockQuantity());
-            stmt.setBigDecimal(7, product.getTaxRate());
-            stmt.setBoolean(8, product.isActive());
+            stmt.setString(4, product.getCategory());
+            stmt.setInt(5, product.getStockQuantity());
+            stmt.setBoolean(6, product.isActive());
+            stmt.setBigDecimal(7, product.getPfand());
+            stmt.setBoolean(8, product.isHasPfand());
             stmt.setTimestamp(9, Timestamp.valueOf(now));
             stmt.setLong(10, product.getId());
             
@@ -279,11 +261,25 @@ public class ProductDAO {
         product.setName(rs.getString("name"));
         product.setDescription(rs.getString("description"));
         product.setPrice(rs.getBigDecimal("price"));
-        product.setBarcode(rs.getString("barcode"));
         product.setCategory(rs.getString("category"));
         product.setStockQuantity(rs.getInt("stock_quantity"));
-        product.setTaxRate(rs.getBigDecimal("tax_rate"));
         product.setActive(rs.getBoolean("active"));
+        
+        // Handle Pfand fields (may be null for older records)
+        BigDecimal pfand = rs.getBigDecimal("pfand");
+        if (pfand != null) {
+            product.setPfand(pfand);
+        } else {
+            product.setPfand(BigDecimal.ZERO);
+        }
+        
+        // Handle has_pfand field (may be null for older records)
+        try {
+            product.setHasPfand(rs.getBoolean("has_pfand"));
+        } catch (SQLException e) {
+            // Column might not exist in older schema versions
+            product.setHasPfand(false);
+        }
         
         Timestamp createdAt = rs.getTimestamp("created_at");
         if (createdAt != null) {

@@ -3,7 +3,6 @@ package com.dobelmuehle.kasse;
 import com.dobelmuehle.kasse.config.AppConfig;
 import com.dobelmuehle.kasse.database.DatabaseManager;
 import com.dobelmuehle.kasse.service.DataSeedService;
-import com.dobelmuehle.kasse.ui.MainController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;

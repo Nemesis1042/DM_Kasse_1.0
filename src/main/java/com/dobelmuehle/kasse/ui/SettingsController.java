@@ -2,6 +2,7 @@ package com.dobelmuehle.kasse.ui;
 
 import com.dobelmuehle.kasse.config.AppConfig;
 import com.dobelmuehle.kasse.service.ReceiptPrintService;
+import com.dobelmuehle.kasse.service.ItemTicketPrintService;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
@@ -24,6 +25,7 @@ public class SettingsController implements Initializable {
     
     private AppConfig appConfig;
     private ReceiptPrintService receiptPrintService;
+    private ItemTicketPrintService itemTicketPrintService;
     private Stage dialogStage;
     private boolean okClicked = false;
     
@@ -36,8 +38,8 @@ public class SettingsController implements Initializable {
     @FXML private ComboBox<String> themeComboBox;
     
     // FXML Controls - Feature Toggles
-    @FXML private CheckBox barcodeEnabledCheckBox;
     @FXML private CheckBox printReceiptEnabledCheckBox;
+    @FXML private CheckBox printItemTicketsCheckBox;
     
     // FXML Controls - Printer Settings
     @FXML private ComboBox<String> printerComboBox;
@@ -59,6 +61,7 @@ public class SettingsController implements Initializable {
         try {
             appConfig = AppConfig.getInstance();
             receiptPrintService = new ReceiptPrintService();
+            itemTicketPrintService = new ItemTicketPrintService();
             
             initializeControls();
             loadCurrentSettings();
@@ -127,8 +130,8 @@ public class SettingsController implements Initializable {
         themeComboBox.setValue(appConfig.getSettings().getTheme());
         
         // Feature toggles
-        barcodeEnabledCheckBox.setSelected(appConfig.isBarcodeEnabled());
         printReceiptEnabledCheckBox.setSelected(appConfig.isPrintReceiptEnabled());
+        printItemTicketsCheckBox.setSelected(appConfig.isPrintItemTickets());
         
         // Printer settings
         String defaultPrinter = appConfig.getDefaultPrinter();
@@ -199,8 +202,8 @@ public class SettingsController implements Initializable {
             appConfig.getSettings().setTheme(themeComboBox.getValue());
             
             // Feature toggles
-            appConfig.setBarcodeEnabled(barcodeEnabledCheckBox.isSelected());
             appConfig.setPrintReceiptEnabled(printReceiptEnabledCheckBox.isSelected());
+            appConfig.setPrintItemTickets(printItemTicketsCheckBox.isSelected());
             
             // Printer settings
             String selectedPrinter = printerComboBox.getValue();
@@ -221,7 +224,7 @@ public class SettingsController implements Initializable {
         } catch (Exception e) {
             logger.error("Failed to save settings", e);
             showErrorAlert("Speicherfehler", "Die Einstellungen konnten nicht gespeichert werden: " + e.getMessage());
-            throw e;
+            throw new RuntimeException("Failed to save settings", e);
         }
     }
     
@@ -310,8 +313,8 @@ public class SettingsController implements Initializable {
         languageComboBox.setValue("de");
         themeComboBox.setValue("default");
         
-        barcodeEnabledCheckBox.setSelected(false);
         printReceiptEnabledCheckBox.setSelected(true);
+        printItemTicketsCheckBox.setSelected(true);
         
         printerComboBox.setValue("(Systemstandard)");
         databasePathField.setText("data/kasse.db");

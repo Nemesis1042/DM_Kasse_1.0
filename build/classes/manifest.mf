@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Main-Class: com.dobelmuehle.kasse.KasseApplication
+Class-Path: jackson-annotations-2.16.0.jar jackson-core-2.16.0.jar jackson-databind-2.16.0.jar javafx-base-21.0.1-linux.jar javafx-controls-21.0.1-linux.jar javafx-fxml-21.0.1-linux.jar javafx-graphics-21.0.1-linux.jar junit-jupiter-5.10.1.jar junit-jupiter-api-5.10.1.jar junit-jupiter-engine-5.10.1.jar slf4j-api-2.0.9.jar slf4j-simple-2.0.9.jar sqlite-jdbc-3.44.1.0.jar 
+

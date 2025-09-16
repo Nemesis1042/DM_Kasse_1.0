@@ -65,27 +65,7 @@ class ProductDAOTest {
         assertTrue(foundProduct.isPresent());
         assertEquals("Test Product", foundProduct.get().getName());
     }
-    
-    @Test
-    void testFindByBarcode() throws SQLException {
-        // Create a test product with barcode
-        Product product = new Product();
-        product.setName("Barcode Product");
-        product.setPrice(new BigDecimal("5.50"));
-        product.setBarcode("9876543210");
-        
-        productDAO.create(product);
-        
-        // Find by barcode
-        Optional<Product> foundProduct = productDAO.findByBarcode("9876543210");
-        assertTrue(foundProduct.isPresent());
-        assertEquals("Barcode Product", foundProduct.get().getName());
-        
-        // Test non-existent barcode
-        Optional<Product> notFound = productDAO.findByBarcode("0000000000");
-        assertFalse(notFound.isPresent());
-    }
-    
+       
     @Test
     void testSearchByName() throws SQLException {
         // Create test products

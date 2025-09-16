@@ -6,26 +6,30 @@ import java.util.Objects;
 
 /**
  * Product entity representing items that can be sold
+ * Prices are net prices (no tax calculations)
  */
 public class Product {
     
     private Long id;
     private String name;
     private String description;
-    private BigDecimal price;
-    private String barcode;
+    private BigDecimal price; // Net price (final price, no tax)
     private String category;
     private int stockQuantity;
-    private BigDecimal taxRate;
     private boolean active;
+    private BigDecimal pfand; // Deposit amount for drinks
+    private boolean hasPfand; // Whether this product has deposit
+    private String barcode; // Product barcode
+    private BigDecimal taxRate; // Tax rate (e.g., 0.19 for 19%)
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
     // Default constructor
     public Product() {
         this.active = true;
-        this.taxRate = new BigDecimal("0.19"); // Default German VAT
         this.stockQuantity = 0;
+        this.pfand = BigDecimal.ZERO;
+        this.hasPfand = false;
     }
     
     // Constructor for new products
@@ -35,20 +39,27 @@ public class Product {
         this.price = price;
     }
     
+    // Constructor with Pfand support
+    public Product(String name, BigDecimal price, BigDecimal pfand) {
+        this(name, price);
+        this.pfand = pfand;
+        this.hasPfand = pfand != null && pfand.compareTo(BigDecimal.ZERO) > 0;
+    }
+    
     // Full constructor
     public Product(Long id, String name, String description, BigDecimal price, 
-                   String barcode, String category, int stockQuantity, 
-                   BigDecimal taxRate, boolean active, LocalDateTime createdAt, 
-                   LocalDateTime updatedAt) {
+                   String category, int stockQuantity, boolean active, 
+                   BigDecimal pfand, boolean hasPfand,
+                   LocalDateTime createdAt, LocalDateTime updatedAt) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.price = price;
-        this.barcode = barcode;
         this.category = category;
         this.stockQuantity = stockQuantity;
-        this.taxRate = taxRate;
         this.active = active;
+        this.pfand = pfand;
+        this.hasPfand = hasPfand;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -86,14 +97,6 @@ public class Product {
         this.price = price;
     }
     
-    public String getBarcode() {
-        return barcode;
-    }
-    
-    public void setBarcode(String barcode) {
-        this.barcode = barcode;
-    }
-    
     public String getCategory() {
         return category;
     }
@@ -110,20 +113,29 @@ public class Product {
         this.stockQuantity = stockQuantity;
     }
     
-    public BigDecimal getTaxRate() {
-        return taxRate;
-    }
-    
-    public void setTaxRate(BigDecimal taxRate) {
-        this.taxRate = taxRate;
-    }
-    
     public boolean isActive() {
         return active;
     }
     
     public void setActive(boolean active) {
         this.active = active;
+    }
+    
+    public BigDecimal getPfand() {
+        return pfand;
+    }
+    
+    public void setPfand(BigDecimal pfand) {
+        this.pfand = pfand;
+        this.hasPfand = pfand != null && pfand.compareTo(BigDecimal.ZERO) > 0;
+    }
+    
+    public boolean isHasPfand() {
+        return hasPfand;
+    }
+    
+    public void setHasPfand(boolean hasPfand) {
+        this.hasPfand = hasPfand;
     }
     
     public LocalDateTime getCreatedAt() {
@@ -142,17 +154,49 @@ public class Product {
         this.updatedAt = updatedAt;
     }
     
+    public String getBarcode() {
+        return barcode;
+    }
+    
+    public void setBarcode(String barcode) {
+        this.barcode = barcode;
+    }
+    
+    public BigDecimal getTaxRate() {
+        return taxRate;
+    }
+    
+    public void setTaxRate(BigDecimal taxRate) {
+        this.taxRate = taxRate;
+    }
+    
     // Utility methods
-    public BigDecimal getTaxAmount() {
-        return price.multiply(taxRate);
+    
+    /**
+     * Get total price including Pfand (deposit)
+     */
+    public BigDecimal getTotalPrice() {
+        if (hasPfand && pfand != null) {
+            return price.add(pfand);
+        }
+        return price;
     }
     
-    public BigDecimal getPriceIncludingTax() {
-        return price.add(getTaxAmount());
+    /**
+     * Check if this is a drink with deposit
+     */
+    public boolean isDrinkWithPfand() {
+        return hasPfand && "Getränke".equalsIgnoreCase(category);
     }
     
-    public boolean hasBarcode() {
-        return barcode != null && !barcode.trim().isEmpty();
+    /**
+     * Get display name with Pfand info
+     */
+    public String getDisplayName() {
+        if (hasPfand && pfand != null && pfand.compareTo(BigDecimal.ZERO) > 0) {
+            return name + " (+ " + pfand + "€ Pfand)";
+        }
+        return name;
     }
     
     public boolean isInStock() {
@@ -178,8 +222,9 @@ public class Product {
                 "id=" + id +
                 ", name='" + name + '\'' +
                 ", price=" + price +
-                ", barcode='" + barcode + '\'' +
                 ", category='" + category + '\'' +
+                ", pfand=" + pfand +
+                ", hasPfand=" + hasPfand +
                 ", active=" + active +
                 '}';
     }

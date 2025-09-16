@@ -7,16 +7,22 @@ import com.dobelmuehle.kasse.model.Product;
 import com.dobelmuehle.kasse.model.Sale;
 import com.dobelmuehle.kasse.model.SaleItem;
 import com.dobelmuehle.kasse.service.ReceiptPrintService;
+import com.dobelmuehle.kasse.service.ItemTicketPrintService;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.util.Callback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +51,7 @@ public class MainController implements Initializable {
     private ProductDAO productDAO;
     private SaleDAO saleDAO;
     private ReceiptPrintService receiptPrintService;
+    private ItemTicketPrintService itemTicketPrintService;
     
     // Current sale
     private Sale currentSale;
@@ -106,6 +113,7 @@ public class MainController implements Initializable {
             productDAO = new ProductDAO();
             saleDAO = new SaleDAO();
             receiptPrintService = new ReceiptPrintService();
+            itemTicketPrintService = new ItemTicketPrintService();
             
             // Initialize collections
             cartItems = FXCollections.observableArrayList();
@@ -364,22 +372,8 @@ public class MainController implements Initializable {
         }
         
         try {
-            List<Product> searchResults;
-            
-            // Check if it's a barcode (numeric and long enough)
-            if (searchTerm.matches("\\d+") && searchTerm.length() >= 8) {
-                Optional<Product> product = productDAO.findByBarcode(searchTerm);
-                if (product.isPresent()) {
-                    // Auto-add to cart if barcode found
-                    addToCart(product.get());
-                    searchField.clear();
-                    return;
-                }
-                searchResults = List.of(); // Empty list if barcode not found
-            } else {
-                // Search by name
-                searchResults = productDAO.searchByName(searchTerm);
-            }
+            // Search by name only (no barcode functionality)
+            List<Product> searchResults = productDAO.searchByName(searchTerm);
             
             productList.clear();
             productList.addAll(searchResults);
@@ -495,6 +489,15 @@ public class MainController implements Initializable {
                 }
             }
             
+            // Print individual item tickets if enabled
+            boolean itemTicketsPrinted = false;
+            if (AppConfig.getInstance().isPrintItemTickets()) {
+                itemTicketsPrinted = itemTicketPrintService.printItemTickets(savedSale.getItems(), savedSale.getSaleNumber());
+                if (!itemTicketsPrinted) {
+                    showErrorAlert("Druckfehler", "Die Ausgabe-Bons konnten nicht gedruckt werden. Bitte prüfen Sie die Druckereinstellungen.");
+                }
+            }
+            
             // Show completion dialog
             String message = "Verkaufsnummer: " + savedSale.getSaleNumber() + 
                            "\nGesamtbetrag: " + CURRENCY_FORMAT.format(savedSale.getTotalAmount()) + " €";
@@ -502,6 +505,12 @@ public class MainController implements Initializable {
                 message += "\n\nBeleg wurde gedruckt.";
             } else if (AppConfig.getInstance().isPrintReceiptEnabled()) {
                 message += "\n\nBeleg konnte nicht gedruckt werden.";
+            }
+            
+            if (itemTicketsPrinted) {
+                message += "\nAusgabe-Bons wurden gedruckt.";
+            } else if (AppConfig.getInstance().isPrintItemTickets()) {
+                message += "\nAusgabe-Bons konnten nicht gedruckt werden.";
             }
             
             showInfoAlert("Verkauf abgeschlossen", message);
@@ -539,8 +548,39 @@ public class MainController implements Initializable {
     
     @FXML
     private void onSettingsClicked() {
-        // TODO: Open settings dialog
-        showInfoAlert("Einstellungen", "Einstellungsdialog wird in einer zukünftigen Version implementiert.");
+        try {
+            // Load the settings dialog FXML
+            FXMLLoader loader = new FXMLLoader();
+            loader.setLocation(getClass().getResource("/fxml/settings-dialog.fxml"));
+            
+            // Create the dialog stage
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Einstellungen");
+            dialogStage.initModality(Modality.WINDOW_MODAL);
+            dialogStage.initOwner(statusLabel.getScene().getWindow());
+            dialogStage.setResizable(true);
+            
+            Scene scene = new Scene(loader.load(), 600, 500);
+            dialogStage.setScene(scene);
+            
+            // Get the controller and set the dialog stage
+            SettingsController controller = loader.getController();
+            controller.setDialogStage(dialogStage);
+            
+            // Show the dialog and wait for user response
+            dialogStage.showAndWait();
+            
+            // Check if settings were saved
+            if (controller.isOkClicked()) {
+                setStatus("Einstellungen gespeichert");
+                // Reload categories in case shop settings changed
+                loadCategories();
+            }
+            
+        } catch (Exception e) {
+            logger.error("Failed to open settings dialog", e);
+            showErrorAlert("Fehler", "Der Einstellungsdialog konnte nicht geöffnet werden: " + e.getMessage());
+        }
     }
     
     @FXML

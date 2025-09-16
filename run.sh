@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Simple run script for DM Kasse
 # This script runs the application with proper JavaFX module path

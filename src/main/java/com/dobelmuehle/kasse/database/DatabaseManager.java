@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class DatabaseManager {
     
     private static final Logger logger = LoggerFactory.getLogger(DatabaseManager.class);
-    private static final int CURRENT_SCHEMA_VERSION = 1;
+    private static final int CURRENT_SCHEMA_VERSION = 2;
     
     private static DatabaseManager instance;
     private Connection connection;
@@ -150,7 +150,6 @@ public class DatabaseManager {
             """);
             
             // Create indexes for better performance
-            stmt.execute("CREATE INDEX idx_products_barcode ON products(barcode)");
             stmt.execute("CREATE INDEX idx_products_name ON products(name)");
             stmt.execute("CREATE INDEX idx_products_category ON products(category)");
             stmt.execute("CREATE INDEX idx_sales_date ON sales(created_at)");
@@ -197,12 +196,47 @@ public class DatabaseManager {
     }
     
     /**
-     * Migrate database schema (placeholder for future migrations)
+     * Migrate database schema
      */
     private void migrateSchema(int fromVersion, int toVersion) throws SQLException {
-        logger.info("Migration from version {} to {} - no migrations needed yet", fromVersion, toVersion);
-        // Future migrations would go here
+        logger.info("Migrating database from version {} to {}", fromVersion, toVersion);
+        
+        // Migration from version 1 to 2: Remove barcode/tax, add Pfand support
+        if (fromVersion == 1 && toVersion >= 2) {
+            migrateToVersion2();
+        }
+        
         setDatabaseVersion(toVersion);
+        logger.info("Database migration completed successfully");
+    }
+    
+    /**
+     * Migration to version 2: Remove barcode/tax fields, add Pfand support
+     */
+    private void migrateToVersion2() throws SQLException {
+        logger.info("Applying migration to version 2: Adding Pfand support, removing barcode/tax");
+        
+        try (Statement stmt = connection.createStatement()) {
+            // Add new Pfand columns to products table
+            stmt.execute("ALTER TABLE products ADD COLUMN pfand DECIMAL(10,2) DEFAULT 0.00");
+            stmt.execute("ALTER TABLE products ADD COLUMN has_pfand BOOLEAN DEFAULT 0");
+            
+            // Update existing products to detect drinks and add Pfand
+            stmt.execute("""
+                UPDATE products 
+                SET pfand = 0.25, has_pfand = 1 
+                WHERE LOWER(name) LIKE '%cola%' 
+                   OR LOWER(name) LIKE '%wasser%' 
+                   OR LOWER(name) LIKE '%saft%' 
+                   OR LOWER(name) LIKE '%bier%'
+                   OR LOWER(category) = 'getränke'
+            """);
+            
+            // Note: We cannot drop columns in SQLite easily, so we'll leave barcode and tax_rate
+            // but they won't be used by the application anymore
+            
+            logger.info("Migration to version 2 completed: Added Pfand support");
+        }
     }
     
     /**

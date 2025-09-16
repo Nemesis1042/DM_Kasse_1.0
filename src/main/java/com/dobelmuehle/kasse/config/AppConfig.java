@@ -83,12 +83,12 @@ public class AppConfig {
     }
     
     // Getters for configuration values
-    public boolean isBarcodeEnabled() {
-        return settings.isBarcodeEnabled();
+    public boolean isPrintItemTickets() {
+        return settings.isPrintItemTickets();
     }
     
-    public void setBarcodeEnabled(boolean enabled) {
-        settings.setBarcodeEnabled(enabled);
+    public void setPrintItemTickets(boolean enabled) {
+        settings.setPrintItemTickets(enabled);
     }
     
     public String getShopName() {

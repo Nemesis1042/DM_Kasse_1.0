@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Simple build script for DM Kasse (without Maven)
 # This script downloads dependencies and compiles the project manually
@@ -61,11 +61,11 @@ case $OS in
         ;;
 esac
 
-# Download JavaFX
-download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-controls/$JAVAFX_VERSION/javafx-controls-$JAVAFX_VERSION.jar" "javafx-controls-$JAVAFX_VERSION.jar"
-download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-fxml/$JAVAFX_VERSION/javafx-fxml-$JAVAFX_VERSION.jar" "javafx-fxml-$JAVAFX_VERSION.jar"
-download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-base/$JAVAFX_VERSION/javafx-base-$JAVAFX_VERSION.jar" "javafx-base-$JAVAFX_VERSION.jar"
-download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-graphics/$JAVAFX_VERSION/javafx-graphics-$JAVAFX_VERSION.jar" "javafx-graphics-$JAVAFX_VERSION.jar"
+# Download JavaFX (platform-specific)
+download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-controls/$JAVAFX_VERSION/javafx-controls-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar" "javafx-controls-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar"
+download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-fxml/$JAVAFX_VERSION/javafx-fxml-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar" "javafx-fxml-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar"
+download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-base/$JAVAFX_VERSION/javafx-base-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar" "javafx-base-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar"
+download_jar "https://repo1.maven.org/maven2/org/openjfx/javafx-graphics/$JAVAFX_VERSION/javafx-graphics-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar" "javafx-graphics-$JAVAFX_VERSION-$JAVAFX_PLATFORM.jar"
 
 # SQLite JDBC
 download_jar "https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/3.44.1.0/sqlite-jdbc-3.44.1.0.jar" "sqlite-jdbc-3.44.1.0.jar"
@@ -87,7 +87,17 @@ download_jar "https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-eng
 echo "Dependencies downloaded"
 
 # Build classpath
-CLASSPATH="$LIB_DIR/*"
+echo "Building classpath..."
+CLASSPATH=""
+for jar in $LIB_DIR/*.jar; do
+    if [ -z "$CLASSPATH" ]; then
+        CLASSPATH="$jar"
+    else
+        CLASSPATH="$CLASSPATH:$jar"
+    fi
+done
+
+echo "Classpath: $CLASSPATH"
 
 echo "Compiling main sources..."
 # Compile main sources
@@ -102,15 +112,17 @@ fi
 echo "Creating JAR..."
 # Create JAR
 cd $BUILD_DIR/classes
-jar cfm "../../$DIST_DIR/$PROJECT_NAME-$VERSION.jar" - . << EOF
+
+# Create manifest file
+cat > manifest.mf << EOF
 Manifest-Version: 1.0
 Main-Class: $MAIN_CLASS
 Class-Path: $(ls ../../$LIB_DIR/*.jar | xargs -I {} basename {} | tr '\n' ' ')
 
 EOF
 
-# Add all class files
-find . -name "*.class" -o -name "*.fxml" -o -name "*.properties" | xargs jar uf "../../$DIST_DIR/$PROJECT_NAME-$VERSION.jar"
+# Create JAR with manifest
+jar cfm "../../$DIST_DIR/$PROJECT_NAME-$VERSION.jar" manifest.mf .
 
 cd ../..
 
@@ -128,14 +140,15 @@ done
 # Copy our classes
 cp -r ../classes/* .
 
-# Create fat JAR
-jar cfm "../../$DIST_DIR/$PROJECT_NAME-$VERSION-fat.jar" - . << EOF
+# Create manifest file for fat JAR
+cat > fat-manifest.mf << EOF
 Manifest-Version: 1.0
 Main-Class: $MAIN_CLASS
 
 EOF
 
-find . -name "*.class" -o -name "*.fxml" -o -name "*.properties" -o -name "*.xml" | grep -v "META-INF" | xargs jar uf "../../$DIST_DIR/$PROJECT_NAME-$VERSION-fat.jar"
+# Create fat JAR with manifest
+jar cfm "../../$DIST_DIR/$PROJECT_NAME-$VERSION-fat.jar" fat-manifest.mf .
 
 cd ../..
 

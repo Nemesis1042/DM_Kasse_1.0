@@ -8,11 +8,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public class AppSettings {
     
     // Feature toggles
-    @JsonProperty("barcodeEnabled")
-    private boolean barcodeEnabled = false; // Default: disabled
-    
     @JsonProperty("printReceiptEnabled")
     private boolean printReceiptEnabled = true;
+    
+    @JsonProperty("printItemTickets")
+    private boolean printItemTickets = true; // Print individual tickets for each item
     
     // Shop information
     @JsonProperty("shopName")
@@ -50,20 +50,20 @@ public class AppSettings {
     }
     
     // Getters and Setters
-    public boolean isBarcodeEnabled() {
-        return barcodeEnabled;
-    }
-    
-    public void setBarcodeEnabled(boolean barcodeEnabled) {
-        this.barcodeEnabled = barcodeEnabled;
-    }
-    
     public boolean isPrintReceiptEnabled() {
         return printReceiptEnabled;
     }
     
     public void setPrintReceiptEnabled(boolean printReceiptEnabled) {
         this.printReceiptEnabled = printReceiptEnabled;
+    }
+    
+    public boolean isPrintItemTickets() {
+        return printItemTickets;
+    }
+    
+    public void setPrintItemTickets(boolean printItemTickets) {
+        this.printItemTickets = printItemTickets;
     }
     
     public String getShopName() {
@@ -141,8 +141,8 @@ public class AppSettings {
     @Override
     public String toString() {
         return "AppSettings{" +
-                "barcodeEnabled=" + barcodeEnabled +
-                ", printReceiptEnabled=" + printReceiptEnabled +
+                "printReceiptEnabled=" + printReceiptEnabled +
+                ", printItemTickets=" + printItemTickets +
                 ", shopName='" + shopName + '\'' +
                 ", shopAddress='" + shopAddress + '\'' +
                 ", taxRate=" + taxRate +
